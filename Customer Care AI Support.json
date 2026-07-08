@@ -1,0 +1,514 @@
+{
+  "name": "Customer Care AI Support",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "maxResults": 1,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d6183c33-c87a-4db5-ac8a-684eec8e96ba",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a customer support assistant.\n\nRead the following email.\n\nSubject:\n{{ $('Gmail Trigger').item.json.subject }}\n\nBody:\n{{ $('Gmail Trigger').item.json.snippet }}\n\nClassify the email into exactly one of these categories:\n\n1. Technical Support\n   - Login issues\n   - Password reset\n   - Software bugs\n   - Website or application errors\n   - Connectivity problems\n   - Any technical issue\n\n2. Payments\n   - Payment failed\n   - Payment not received\n   - Refund requests\n   - Billing issues\n   - Invoice questions\n   - Subscription payments\n   - Charges on account\n\n3. General\n   - General information\n   - Greetings\n   - Account updates\n   - Non-technical questions\n\n4. Others\n   - Anything that does not belong to the above categories\n\nGenerate a polite customer reply.\n\nReturn ONLY valid JSON.\n\n{\n  \"category\": \"\",\n  \"reason\": \"\",\n  \"reply\": \"\"\n}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "404d5deb-5c28-419c-8e66-7f155bcc1b78",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        288
+      ],
+      "id": "3b2c7097-d733-48c1-84b6-ccb92c25f459",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.output;\n\nconst data = JSON.parse(text);\n\nreturn [{\n  json: {\n    category: data.category,\n    reason: data.reason,\n    reply: data.reply\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        0
+      ],
+      "id": "34fb4f01-4234-494f-b342-93fcdebdf6ac",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.category}}",
+                    "rightValue": "Technical Support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "01ac8aea-ff0c-46bd-8718-33b7da6448d4"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "43f82982-61d7-4116-b307-4ef86fcac308",
+                    "leftValue": "={{$json.category}}",
+                    "rightValue": "Payments",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a66b4e39-6e65-4efd-bee2-944058573c91",
+                    "leftValue": "={{$json.category}}",
+                    "rightValue": "General",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4e736c02-dc00-4b65-91bb-0bcd02afdf58",
+                    "leftValue": "={{$json.category}}",
+                    "rightValue": "Others",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        0
+      ],
+      "id": "0b9a99b1-dbc6-4249-8208-63a64221661e",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "labelIds": [
+          "Label_7060260139490335002"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        288
+      ],
+      "id": "1d9d5a2a-a905-46b4-b198-0b5f0c425615",
+      "name": "Add label to message",
+      "webhookId": "c3fc3d90-cd96-4e14-9641-970f954d0059",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "message": "={{$node[\"Code in JavaScript\"].json.reply}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        288
+      ],
+      "id": "688f83d7-5b61-46fc-b673-a052c6e5b0ec",
+      "name": "Reply to a message",
+      "webhookId": "9bffcec8-6664-4fca-90c8-ea59b2879165",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "labelIds": [
+          "Label_7313627064980253139"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        -160
+      ],
+      "id": "fe775e1f-fec8-4b77-b511-02b01b14a079",
+      "name": "Add label to message1",
+      "webhookId": "75578f91-eb72-45e2-b098-0f64c6e14982",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "message": "={{$node[\"Code in JavaScript\"].json.reply}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        -160
+      ],
+      "id": "0849ec90-4f7c-4afa-8b0d-faa6149f6e26",
+      "name": "Reply to a message1",
+      "webhookId": "792ded90-350b-4812-882d-7953bcdfb87a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "labelIds": [
+          "Label_2320061726035656458"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        16
+      ],
+      "id": "3162294e-0aa1-4ff8-968d-2eb7820a20a3",
+      "name": "Add label to message2",
+      "webhookId": "9fca470f-994c-4e0c-85f8-746aff78e97e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "message": "={{$node[\"Code in JavaScript\"].json.reply}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        16
+      ],
+      "id": "bb9f1b41-30d5-4321-9810-548c253ba75d",
+      "name": "Reply to a message2",
+      "webhookId": "ea633f00-58b4-42cf-98b5-d49b2863381c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "labelIds": [
+          "Label_3164518097760818329"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        512
+      ],
+      "id": "ccd5be8a-67a9-4d9e-af80-e249260b5576",
+      "name": "Add label to message3",
+      "webhookId": "d9cc1a82-6a3c-49fc-80c8-c874b4ee01e6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "message": "={{$node[\"Code in JavaScript\"].json.reply}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        512
+      ],
+      "id": "1753c4ac-d2be-4b95-ba9a-ccdd0c4b3649",
+      "name": "Reply to a message3",
+      "webhookId": "46462d9a-a32f-4681-a614-8b0b0c321251",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtbjSjILNdJPDcMV",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Add label to message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message1": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message2": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message3": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "dfe19667-8e65-4778-a296-5130f3663bd2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d3faee3dea7dfb8434fcb63972c2ec34ad9f9c961a11a9cb18bde54d24537175"
+  },
+  "nodeGroups": [],
+  "id": "OXpCfyjFwViyFriE",
+  "tags": []
+}
